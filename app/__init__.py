@@ -1,6 +1,6 @@
 from flask import Flask, render_template
 from flask_sqlalchemy import SQLAlchemy
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFProtect, CSRFError
 from flask_migrate import Migrate
 from flask_login import LoginManager
 
@@ -75,5 +75,9 @@ def create_app():
     @app.errorhandler(403)
     def forbidden(error):
         return render_template("errors/403.html"), 403
+    
+    @app.errorhandler(CSRFError)
+    def handle_csrf(error):
+        return render_template("errors/csrf.html"), 400
 
     return app
