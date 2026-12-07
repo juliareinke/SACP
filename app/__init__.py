@@ -3,12 +3,15 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from flask_migrate import Migrate
 from flask_login import LoginManager
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 
 db = SQLAlchemy()
 csrf = CSRFProtect()
 migrate = Migrate()
 login_manager = LoginManager()
+limiter = Limiter(key_func=get_remote_address)
 
 login_manager.login_view = "auth.login"
 login_manager.login_message = "Faça login para acessar esta página."
@@ -23,6 +26,7 @@ def create_app():
     csrf.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
+    limiter.init_app(app)
 
     from app import models
     from app.models import Usuario
@@ -75,9 +79,18 @@ def create_app():
     @app.errorhandler(403)
     def forbidden(error):
         return render_template("errors/403.html"), 403
-    
+
     @app.errorhandler(CSRFError)
     def handle_csrf(error):
         return render_template("errors/csrf.html"), 400
+    
+    @app.errorhandler(429)
+    def handle_rate_limit(error):
+        response = error.get_response()
+        response.set_data(
+            render_template("errors/429.html")
+        )
+        response.content_type = "text/html; charset=utf-8"
+        return response
 
     return app

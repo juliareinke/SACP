@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Muitas tentativas - SACP{% endblock %}
+
+{% block content %}
+
+<section class="person-header">
+
+    <div>
+
+        <p class="page-label">
+            Erro 429 · Segurança
+        </p>
+
+        <h1 class="page-title">
+            Muitas tentativas de acesso
+        </h1>
+
+        <p class="muted">
+            Identificamos várias tentativas de login
+            em um curto período.
+        </p>
+
+    </div>
+
+    <div class="person-header-actions">
+
+        <a
+            href="{{ url_for('auth.login') }}"
+            class="button button-primary"
+        >
+            Voltar ao login
+        </a>
+
+    </div>
+
+</section>
+
+<div class="panel">
+
+    <p style="padding: 16px 24px;">
+        Por segurança, novas tentativas foram
+        temporariamente bloqueadas.
+        Tente novamente mais tarde.
+    </p>
+
+</div>
+
+{% endblock %}
