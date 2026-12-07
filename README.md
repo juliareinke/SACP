@@ -154,7 +154,7 @@ db.session.add(admin)
 db.session.commit()
 ```
 
-O procedimento deve ser realizado apenas uma vez. Utilize um e-mail próprio e uma senha forte. 
+O procedimento deve ser realizado apenas uma vez. Utilize um e-mail próprio e uma senha forte.
 Após criar o administrador, utilize o e-mail e a senha cadastrados para acessar o sistema. As demais contas podem ser criadas pela área de gerenciamento de usuários.
 
 ### 6. Inicie o servidor
