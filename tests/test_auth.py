@@ -242,3 +242,76 @@ def test_sessao_revogada_apos_alteracao_senha(client, app):
 
     assert resposta.status_code == 302
     assert client.get("/pessoas/").status_code == 200
+    
+
+def test_sessao_revogada_apos_alteracao_senha(client, app):
+    with app.app_context():
+        usuario = Usuario(
+            nome="Usuário Teste",
+            email="senha@example.com",
+            perfil="recepcao",
+            ativo=True
+        )
+
+        usuario.definir_senha("SenhaAntiga123!")
+
+        db.session.add(usuario)
+        db.session.commit()
+
+        usuario_id = usuario.id
+
+    token = obter_token_csrf(client)
+
+    resposta = client.post(
+        "/auth/login",
+        data={
+            "email": "senha@example.com",
+            "senha": "SenhaAntiga123!",
+            "csrf_token": token
+        }
+    )
+
+    assert resposta.status_code == 302
+    assert client.get("/pessoas/").status_code == 200
+
+    with app.app_context():
+        usuario = db.session.get(Usuario, usuario_id)
+        usuario.definir_senha("SenhaNova123!")
+        usuario.versao_sessao += 1
+        db.session.commit()
+
+    resposta = client.get("/pessoas/")
+
+    assert resposta.status_code == 302
+    assert "/auth/login" in resposta.headers["Location"]
+
+    token = obter_token_csrf(client)
+
+    resposta = client.post(
+        "/auth/login",
+        data={
+            "email": "senha@example.com",
+            "senha": "SenhaAntiga123!",
+            "csrf_token": token
+        }
+    )
+
+    assert resposta.status_code == 200
+    assert "E-mail ou senha inválidos." in resposta.get_data(
+        as_text=True
+    )
+
+    token = obter_token_csrf(client)
+
+    resposta = client.post(
+        "/auth/login",
+        data={
+            "email": "senha@example.com",
+            "senha": "SenhaNova123!",
+            "csrf_token": token
+        }
+    )
+
+    assert resposta.status_code == 302
+    assert client.get("/pessoas/").status_code == 200
+
