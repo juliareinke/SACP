@@ -3,33 +3,15 @@ from app.models import Usuario
 from app.models import Usuario, Pessoa, Acompanhamento, Tarefa
 from datetime import date
 
-def test_recepcao_nao_acessa_modulos_restritos(client, app):
-    with app.app_context():
-        usuario = Usuario(
-            nome="Recepção Teste",
-            email="recepcao@example.com",
-            perfil="recepcao",
-            ativo=True
-        )
-
-        usuario.definir_senha("SenhaTeste123!")
-
-        db.session.add(usuario)
-        db.session.commit()
-
-    from test_auth import obter_token_csrf
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "recepcao@example.com",
-            "senha": "SenhaTeste123!",
-            "csrf_token": token
-        }
+def test_recepcao_nao_acessa_modulos_restritos(
+    client, criar_usuario, fazer_login
+):
+    criar_usuario(
+        email="recepcao@example.com",
+        perfil="recepcao"
     )
 
+    resposta = fazer_login(email="recepcao@example.com")
     assert resposta.status_code == 302
 
     rotas_restritas = [
@@ -52,33 +34,15 @@ def test_recepcao_nao_acessa_modulos_restritos(client, app):
         )
 
 
-def test_lider_tem_acesso_limitado(client, app):
-    with app.app_context():
-        usuario = Usuario(
-            nome="Líder Teste",
-            email="lider@example.com",
-            perfil="lider",
-            ativo=True
-        )
-
-        usuario.definir_senha("SenhaTeste123!")
-
-        db.session.add(usuario)
-        db.session.commit()
-
-    from test_auth import obter_token_csrf
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "lider@example.com",
-            "senha": "SenhaTeste123!",
-            "csrf_token": token
-        }
+def test_lider_tem_acesso_limitado(
+    client, criar_usuario, fazer_login
+):
+    criar_usuario(
+        email="lider@example.com",
+        perfil="lider"
     )
 
+    resposta = fazer_login(email="lider@example.com")
     assert resposta.status_code == 302
 
     rotas_permitidas = [
@@ -113,36 +77,13 @@ def test_lider_tem_acesso_limitado(client, app):
         )
         
 
-def test_lider_nao_acessa_acompanhamento_de_outro_responsavel(client, app):
+def test_lider_nao_acessa_acompanhamento_de_outro_responsavel(
+    client, app, cenario_lideres, fazer_login
+):
     with app.app_context():
-        lider = Usuario(
-            nome="Líder Teste",
-            email="lider@example.com",
-            perfil="lider",
-            ativo=True
-        )
-        lider.definir_senha("SenhaTeste123!")
-
-        outro_lider = Usuario(
-            nome="Outro Líder",
-            email="outro@example.com",
-            perfil="lider",
-            ativo=True
-        )
-        outro_lider.definir_senha("SenhaTeste123!")
-
-        pessoa = Pessoa(
-            nome="Pessoa Teste",
-            situacao_igreja="membro",
-            ativo=True
-        )
-
-        db.session.add_all([lider, outro_lider, pessoa])
-        db.session.flush()
-
         acompanhamento_proprio = Acompanhamento(
-            pessoa_id=pessoa.id,
-            responsavel_id=lider.id,
+            pessoa_id=cenario_lideres["pessoa_id"],
+            responsavel_id=cenario_lideres["lider_id"],
             tipo="outro",
             prioridade="normal",
             data_inicio=date.today(),
@@ -150,8 +91,8 @@ def test_lider_nao_acessa_acompanhamento_de_outro_responsavel(client, app):
         )
 
         acompanhamento_alheio = Acompanhamento(
-            pessoa_id=pessoa.id,
-            responsavel_id=outro_lider.id,
+            pessoa_id=cenario_lideres["pessoa_id"],
+            responsavel_id=cenario_lideres["outro_lider_id"],
             tipo="outro",
             prioridade="normal",
             data_inicio=date.today(),
@@ -167,63 +108,24 @@ def test_lider_nao_acessa_acompanhamento_de_outro_responsavel(client, app):
         id_proprio = acompanhamento_proprio.id
         id_alheio = acompanhamento_alheio.id
 
-    from test_auth import obter_token_csrf
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "lider@example.com",
-            "senha": "SenhaTeste123!",
-            "csrf_token": token
-        }
-    )
-
+    resposta = fazer_login(email="lider@example.com")
     assert resposta.status_code == 302
 
-    resposta = client.get(
-        f"/acompanhamentos/{id_proprio}"
-    )
+    resposta = client.get(f"/acompanhamentos/{id_proprio}")
     assert resposta.status_code == 200
 
-    resposta = client.get(
-        f"/acompanhamentos/{id_alheio}"
-    )
+    resposta = client.get(f"/acompanhamentos/{id_alheio}")
     assert resposta.status_code == 403
 
 
-def test_lider_nao_acessa_tarefa_de_outro_responsavel(client, app):
+def test_lider_nao_acessa_tarefa_de_outro_responsavel(
+    client, app, cenario_lideres, fazer_login
+):
     with app.app_context():
-        lider = Usuario(
-            nome="Líder Teste",
-            email="lider@example.com",
-            perfil="lider",
-            ativo=True
-        )
-        lider.definir_senha("SenhaTeste123!")
-
-        outro_lider = Usuario(
-            nome="Outro Líder",
-            email="outro@example.com",
-            perfil="lider",
-            ativo=True
-        )
-        outro_lider.definir_senha("SenhaTeste123!")
-
-        pessoa = Pessoa(
-            nome="Pessoa Teste",
-            situacao_igreja="membro",
-            ativo=True
-        )
-
-        db.session.add_all([lider, outro_lider, pessoa])
-        db.session.flush()
-
         tarefa_propria = Tarefa(
             titulo="Tarefa do Líder",
-            pessoa_id=pessoa.id,
-            responsavel_id=lider.id,
+            pessoa_id=cenario_lideres["pessoa_id"],
+            responsavel_id=cenario_lideres["lider_id"],
             prioridade="normal",
             prazo=date.today(),
             status="pendente"
@@ -231,32 +133,23 @@ def test_lider_nao_acessa_tarefa_de_outro_responsavel(client, app):
 
         tarefa_alheia = Tarefa(
             titulo="Tarefa de Outro Líder",
-            pessoa_id=pessoa.id,
-            responsavel_id=outro_lider.id,
+            pessoa_id=cenario_lideres["pessoa_id"],
+            responsavel_id=cenario_lideres["outro_lider_id"],
             prioridade="normal",
             prazo=date.today(),
             status="pendente"
         )
 
-        db.session.add_all([tarefa_propria, tarefa_alheia])
+        db.session.add_all([
+            tarefa_propria,
+            tarefa_alheia
+        ])
         db.session.commit()
 
         id_proprio = tarefa_propria.id
         id_alheio = tarefa_alheia.id
 
-    from test_auth import obter_token_csrf
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "lider@example.com",
-            "senha": "SenhaTeste123!",
-            "csrf_token": token
-        }
-    )
-
+    resposta = fazer_login(email="lider@example.com")
     assert resposta.status_code == 302
 
     resposta = client.get(f"/tarefas/{id_proprio}")
@@ -266,45 +159,22 @@ def test_lider_nao_acessa_tarefa_de_outro_responsavel(client, app):
     assert resposta.status_code == 403
 
 
-def test_lider_visualiza_apenas_seus_registros_nas_listagens(client, app):
+def test_lider_visualiza_apenas_seus_registros_nas_listagens(
+    client, app, cenario_lideres, fazer_login
+):
     with app.app_context():
-        lider = Usuario(
-            nome="Líder Teste",
-            email="lider@example.com",
-            perfil="lider",
-            ativo=True
-        )
-        lider.definir_senha("SenhaTeste123!")
-
-        outro_lider = Usuario(
-            nome="Outro Líder",
-            email="outro@example.com",
-            perfil="lider",
-            ativo=True
-        )
-        outro_lider.definir_senha("SenhaTeste123!")
-
-        pessoa = Pessoa(
-            nome="Pessoa Teste",
-            situacao_igreja="membro",
-            ativo=True
-        )
-
-        db.session.add_all([lider, outro_lider, pessoa])
-        db.session.flush()
-
         acompanhamentos = [
             Acompanhamento(
-                pessoa_id=pessoa.id,
-                responsavel_id=lider.id,
+                pessoa_id=cenario_lideres["pessoa_id"],
+                responsavel_id=cenario_lideres["lider_id"],
                 tipo="visita",
                 prioridade="normal",
                 data_inicio=date.today(),
                 status="ativo"
             ),
             Acompanhamento(
-                pessoa_id=pessoa.id,
-                responsavel_id=outro_lider.id,
+                pessoa_id=cenario_lideres["pessoa_id"],
+                responsavel_id=cenario_lideres["outro_lider_id"],
                 tipo="outro",
                 prioridade="normal",
                 data_inicio=date.today(),
@@ -315,16 +185,16 @@ def test_lider_visualiza_apenas_seus_registros_nas_listagens(client, app):
         tarefas = [
             Tarefa(
                 titulo="Tarefa visível do Líder",
-                pessoa_id=pessoa.id,
-                responsavel_id=lider.id,
+                pessoa_id=cenario_lideres["pessoa_id"],
+                responsavel_id=cenario_lideres["lider_id"],
                 prioridade="normal",
                 prazo=date.today(),
                 status="pendente"
             ),
             Tarefa(
                 titulo="Tarefa restrita de Outro Líder",
-                pessoa_id=pessoa.id,
-                responsavel_id=outro_lider.id,
+                pessoa_id=cenario_lideres["pessoa_id"],
+                responsavel_id=cenario_lideres["outro_lider_id"],
                 prioridade="normal",
                 prazo=date.today(),
                 status="pendente"
@@ -334,36 +204,18 @@ def test_lider_visualiza_apenas_seus_registros_nas_listagens(client, app):
         db.session.add_all(acompanhamentos + tarefas)
         db.session.commit()
 
-        id_acompanhamento_proprio = acompanhamentos[0].id
-        id_acompanhamento_alheio = acompanhamentos[1].id
+        id_proprio = acompanhamentos[0].id
+        id_alheio = acompanhamentos[1].id
 
-    from test_auth import obter_token_csrf
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "lider@example.com",
-            "senha": "SenhaTeste123!",
-            "csrf_token": token
-        }
-    )
-
+    resposta = fazer_login(email="lider@example.com")
     assert resposta.status_code == 302
 
     resposta = client.get("/acompanhamentos/")
     html = resposta.get_data(as_text=True)
 
     assert resposta.status_code == 200
-    assert (
-        f"/acompanhamentos/{id_acompanhamento_proprio}"
-        in html
-    )
-    assert (
-        f"/acompanhamentos/{id_acompanhamento_alheio}"
-        not in html
-    )
+    assert f"/acompanhamentos/{id_proprio}" in html
+    assert f"/acompanhamentos/{id_alheio}" not in html
 
     resposta = client.get("/tarefas/")
     html = resposta.get_data(as_text=True)
@@ -371,3 +223,4 @@ def test_lider_visualiza_apenas_seus_registros_nas_listagens(client, app):
     assert resposta.status_code == 200
     assert "Tarefa visível do Líder" in html
     assert "Tarefa restrita de Outro Líder" not in html
+

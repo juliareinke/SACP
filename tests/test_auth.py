@@ -30,124 +30,55 @@ def test_pessoas_exige_login(client):
     assert "/auth/login" in resposta.headers["Location"]
 
 
-def test_login_com_credenciais_validas(client, app):
-    with app.app_context():
-        usuario = Usuario(
-            nome="Usuário Teste",
-            email="teste@example.com",
-            perfil="recepcao",
-            ativo=True
-        )
+def test_login_com_credenciais_validas(client, criar_usuario, fazer_login):
+    criar_usuario()
 
-        usuario.definir_senha("SenhaTeste123!")
-
-        db.session.add(usuario)
-        db.session.commit()
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "teste@example.com",
-            "senha": "SenhaTeste123!",
-            "csrf_token": token
-        }
-    )
+    resposta = fazer_login()
 
     assert resposta.status_code == 302
     assert resposta.headers["Location"].endswith("/")
 
 
-def test_login_com_senha_incorreta(client, app):
-    with app.app_context():
-        usuario = Usuario(
-            nome="Usuário Teste",
-            email="teste@example.com",
-            perfil="recepcao",
-            ativo=True
-        )
+def test_login_com_senha_incorreta(client, criar_usuario, fazer_login):
+    criar_usuario(senha="SenhaCorreta123!")
 
-        usuario.definir_senha("SenhaCorreta123!")
-
-        db.session.add(usuario)
-        db.session.commit()
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "teste@example.com",
-            "senha": "SenhaErrada123!",
-            "csrf_token": token
-        }
-    )
+    resposta = fazer_login(senha="SenhaErrada123!")
 
     assert resposta.status_code == 200
-    assert "E-mail ou senha inválidos." in resposta.get_data(as_text=True)
+    assert "E-mail ou senha inválidos." in resposta.get_data(
+        as_text=True
+    )
 
-    resposta = client.get("/pessoas/")
-    assert resposta.status_code == 302
+    assert client.get("/pessoas/").status_code == 302
     
 
-def test_usuario_desativado_nao_faz_login(client, app):
-    with app.app_context():
-        usuario = Usuario(
-            nome="Usuário Desativado",
-            email="desativado@example.com",
-            perfil="recepcao",
-            ativo=False
-        )
-
-        usuario.definir_senha("SenhaTeste123!")
-
-        db.session.add(usuario)
-        db.session.commit()
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "desativado@example.com",
-            "senha": "SenhaTeste123!",
-            "csrf_token": token
-        }
+def test_usuario_desativado_nao_faz_login(
+    client, criar_usuario, fazer_login
+):
+    criar_usuario(
+        email="desativado@example.com",
+        ativo=False
     )
 
-    assert resposta.status_code == 200
-    assert "E-mail ou senha inválidos." in resposta.get_data(as_text=True)
+    resposta = fazer_login(email="desativado@example.com")
 
-    resposta = client.get("/pessoas/")
-    assert resposta.status_code == 302
+    assert resposta.status_code == 200
+    assert "E-mail ou senha inválidos." in resposta.get_data(
+        as_text=True
+    )
+
+    assert client.get("/pessoas/").status_code == 302
         
 
-def test_sessao_revogada_apos_desativacao(client, app):
-    with app.app_context():
-        usuario = Usuario(
-            nome="Usuário Teste",
-            email="sessao@example.com",
-            perfil="recepcao",
-            ativo=True
-        )
+def test_sessao_revogada_apos_desativacao(
+    client, app, criar_usuario, fazer_login
+):
+    usuario_id = criar_usuario(
+        email="sessao@example.com"
+    )
 
-        usuario.definir_senha("SenhaTeste123!")
-
-        db.session.add(usuario)
-        db.session.commit()
-
-        usuario_id = usuario.id
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "sessao@example.com",
-            "senha": "SenhaTeste123!",
-            "csrf_token": token
-        }
+    resposta = fazer_login(
+        email="sessao@example.com"
     )
 
     assert resposta.status_code == 302
@@ -173,33 +104,19 @@ def test_sessao_revogada_apos_desativacao(client, app):
 
     assert resposta.status_code == 302
     assert "/auth/login" in resposta.headers["Location"]
-
     
-def test_sessao_revogada_apos_alteracao_senha(client, app):
-    with app.app_context():
-        usuario = Usuario(
-            nome="Usuário Teste",
-            email="senha@example.com",
-            perfil="recepcao",
-            ativo=True
-        )
 
-        usuario.definir_senha("SenhaAntiga123!")
+def test_sessao_revogada_apos_alteracao_senha(
+    client, app, criar_usuario, fazer_login
+):
+    usuario_id = criar_usuario(
+        email="senha@example.com",
+        senha="SenhaAntiga123!"
+    )
 
-        db.session.add(usuario)
-        db.session.commit()
-
-        usuario_id = usuario.id
-
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "senha@example.com",
-            "senha": "SenhaAntiga123!",
-            "csrf_token": token
-        }
+    resposta = fazer_login(
+        email="senha@example.com",
+        senha="SenhaAntiga123!"
     )
 
     assert resposta.status_code == 302
@@ -216,34 +133,25 @@ def test_sessao_revogada_apos_alteracao_senha(client, app):
     assert resposta.status_code == 302
     assert "/auth/login" in resposta.headers["Location"]
 
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "senha@example.com",
-            "senha": "SenhaAntiga123!",
-            "csrf_token": token
-        }
+    resposta = fazer_login(
+        email="senha@example.com",
+        senha="SenhaAntiga123!"
     )
 
     assert resposta.status_code == 200
+    assert "E-mail ou senha inválidos." in resposta.get_data(
+        as_text=True
+    )
 
-    token = obter_token_csrf(client)
-
-    resposta = client.post(
-        "/auth/login",
-        data={
-            "email": "senha@example.com",
-            "senha": "SenhaNova123!",
-            "csrf_token": token
-        }
+    resposta = fazer_login(
+        email="senha@example.com",
+        senha="SenhaNova123!"
     )
 
     assert resposta.status_code == 302
     assert client.get("/pessoas/").status_code == 200
-    
 
+    
 def test_sessao_revogada_apos_alteracao_senha(client, app):
     with app.app_context():
         usuario = Usuario(
@@ -314,4 +222,3 @@ def test_sessao_revogada_apos_alteracao_senha(client, app):
 
     assert resposta.status_code == 302
     assert client.get("/pessoas/").status_code == 200
-
