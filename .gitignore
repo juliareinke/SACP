@@ -6,3 +6,7 @@ __pycache__/
 .idea/
 .vscode/
 *.log
+
+# Backups do banco de dados
+backups/
+*.backup
