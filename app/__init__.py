@@ -5,6 +5,7 @@ from flask_migrate import Migrate
 from flask_login import LoginManager
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 db = SQLAlchemy()
@@ -21,6 +22,13 @@ login_manager.login_message_category = "info"
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_object("config.Config")
+    
+    if app.config.get("PRODUCAO"):
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=1,
+            x_proto=1,
+        )
 
     if test_config is not None:
         app.config.update(test_config)
