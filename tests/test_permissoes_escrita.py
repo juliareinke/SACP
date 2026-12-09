@@ -33,7 +33,6 @@ def test_lider_pode_criar_pessoa(
         assert pessoa is not None
 
 
-
 def test_lider_nao_pode_inativar_pessoa(
     client, app, criar_usuario, fazer_login
 ):
