@@ -48,6 +48,7 @@
                         <button
                             type="button"
                             class="nav-dropdown-trigger"
+                            aria-expanded="false"
                         >
                             Cuidado
                             <span class="nav-dropdown-icon">+</span>
@@ -85,6 +86,7 @@
                         <button
                             type="button"
                             class="nav-dropdown-trigger"
+                            aria-expanded="false"
                         >
                             Comunidade
                             <span class="nav-dropdown-icon">+</span>
@@ -187,6 +189,40 @@
         {% endblock %}
 
     </main>
+
+
+    <script>
+        document.querySelectorAll(".nav-dropdown").forEach((dropdown) => {
+            const botao = dropdown.querySelector(".nav-dropdown-trigger");
+
+            botao.addEventListener("click", () => {
+                const estavaAberto = dropdown.classList.contains("open");
+
+                document.querySelectorAll(".nav-dropdown").forEach((item) => {
+                    item.classList.remove("open");
+
+                    const trigger = item.querySelector(".nav-dropdown-trigger");
+                    trigger.setAttribute("aria-expanded", "false");
+                });
+
+                if (!estavaAberto) {
+                    dropdown.classList.add("open");
+                    botao.setAttribute("aria-expanded", "true");
+                }
+            });
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!event.target.closest(".nav-dropdown")) {
+                document.querySelectorAll(".nav-dropdown").forEach((dropdown) => {
+                    dropdown.classList.remove("open");
+
+                    const botao = dropdown.querySelector(".nav-dropdown-trigger");
+                    botao.setAttribute("aria-expanded", "false");
+                });
+            }
+        });
+    </script>
 
 </body>
 </html>

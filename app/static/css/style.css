@@ -188,35 +188,35 @@ textarea {
 }
 
 
-/* DESKTOP */
 
-@media (hover: hover) and (pointer: fine) {
+/* DROPDOWNS: ABERTURA POR CLIQUE */
 
-    .nav-dropdown:hover .nav-dropdown-menu,
-    .nav-dropdown:focus-within .nav-dropdown-menu {
-        display: block;
-    }
-
-    .nav-dropdown:hover .nav-dropdown-icon,
-    .nav-dropdown:focus-within .nav-dropdown-icon {
-        transform: rotate(45deg);
-    }
-
+.nav-dropdown.open .nav-dropdown-menu {
+    display: block;
 }
 
-/* TOUCH / MOBILE */
-
-@media (hover: none), (pointer: coarse) {
-
-    .nav-dropdown:focus-within .nav-dropdown-menu {
-        display: block;
-    }
-
-    .nav-dropdown:focus-within .nav-dropdown-icon {
-        transform: rotate(45deg);
-    }
-
+.nav-dropdown.open .nav-dropdown-icon {
+    transform: rotate(45deg);
 }
+
+/* MOBILE */
+
+@media (max-width: 760px) {
+    .topbar nav {
+        flex-wrap: wrap;
+        row-gap: 16px;
+    }
+
+    .nav-dropdown-menu {
+        top: calc(100% + 8px);
+        left: 0;
+    }
+
+    .nav-dropdown::after {
+        display: none;
+    }
+}
+
 
 /* NAVBAR USER INFO */
 
