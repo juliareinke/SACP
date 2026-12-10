@@ -6,7 +6,7 @@ O **SACP** é uma aplicação web desenvolvida para apoiar a organização do cu
 
 O sistema foi pensado para substituir controles dispersos em anotações e mensagens, sem se tornar um repositório de aconselhamentos ou informações íntimas.
 
-> **Status:** projeto acadêmico em desenvolvimento. Os módulos principais estão implementados e passaram por testes manuais de segurança. Ainda estão pendentes os testes automatizados, a validação geral de funcionamento e a preparação do ambiente de produção. **O sistema ainda não é indicado para uso em produção com dados reais.**
+> **Status:** versão demonstrativa funcional, desenvolvida como projeto acadêmico de extensão. Os módulos principais estão implementados, com 26 testes automatizados aprovados utilizando pytest, além de testes manuais de segurança. A aplicação está hospedada no Render, com banco de dados PostgreSQL e registros fictícios para demonstração. O sistema passou por uma avaliação complementar de usabilidade em dispositivo móvel, que resultou em melhorias na navegação. **A versão disponibilizada não é indicada para utilização operacional com dados pessoais reais sem avaliações adicionais de segurança, privacidade e infraestrutura.**
 
 ## Funcionalidades
 
@@ -37,9 +37,12 @@ As permissões são verificadas nas rotas do servidor, além da apresentação c
 - **Backend:** Python e Flask.
 - **Banco de dados:** PostgreSQL e Flask-SQLAlchemy.
 - **Autenticação e formulários:** Flask-Login, Flask-WTF e Werkzeug.
-- **Limitação de requisições:** Flask-Limiter.
+- **Segurança e limitação de requisições:** Flask-Limiter, proteção CSRF e controle de acesso por perfil.
 - **Migrações:** Flask-Migrate / Alembic.
 - **Frontend:** HTML, CSS, Jinja2 e JavaScript.
+- **Testes automatizados:** pytest e SQLite isolado para execução dos testes.
+- **Servidor de aplicação:** Gunicorn.
+- **Hospedagem:** Render, com PostgreSQL na nuvem.
 - **Versionamento:** Git e GitHub.
 
 ## Estrutura do projeto
@@ -57,10 +60,12 @@ SACP/
 ├── docs/
 │   └── testes/          # Documentação dos testes de segurança
 ├── migrations/          # Histórico de migrações do banco
+├── tests/                # Testes automatizados com pytest
 ├── .env.example         # Exemplo das variáveis de ambiente
 ├── config.py            # Configurações da aplicação
+├── requirements-dev.txt  # Dependências adicionais de desenvolvimento
 ├── requirements.txt     # Dependências Python
-└── run.py               # Inicialização local
+└──run.py               # Inicialização local
 ```
 
 ## Executando localmente
@@ -103,7 +108,7 @@ Depois, preencha o `.env` com os valores do seu ambiente:
 
 ```dotenv
 SECRET_KEY=coloque_sua_chave_secreta_aqui
-DATABASE_URL=postgresql+psycopg://USUARIO:SENHA@localhost:5433/NOME_DO_BANCO
+DATABASE_URL=postgresql://USUARIO:SENHA@localhost:5433/NOME_DO_BANCO
 ```
 
 Para gerar uma chave secreta aleatória, execute:
@@ -189,24 +194,64 @@ Alguns cuidados permanecem importantes:
 - Evitar o registro de relatos íntimos, diagnósticos e informações desnecessárias.
 - Utilizar dados fictícios nos testes de desenvolvimento.
 - Manter credenciais e chaves fora do controle de versão.
-- Utilizar HTTPS antes de qualquer implantação, habilitando `SESSION_COOKIE_SECURE`.
 - Substituir o armazenamento em memória do Flask-Limiter por uma solução adequada ao ambiente de produção.
 - Definir procedimentos de backup, restauração, acesso e retenção de dados antes do uso real.
 
-## Próximas etapas
+## Testes automatizados
 
-- Implementação de testes automatizados com pytest, utilizando ambiente e banco de testes separados.
-- Testes funcionais integrados e revisão das regras de negócio.
-- Simulação do fluxo completo de atendimento, acompanhamento e tarefas.
-- Revisão de instalação, backup e restauração do banco de dados.
-- Ajustes finais de usabilidade e responsividade.
-- Validação do sistema com responsáveis pelo cuidado pastoral.
-- Organização da documentação técnica e preparação da entrega acadêmica.
+O projeto possui uma suíte de testes automatizados desenvolvida com pytest, utilizando um banco SQLite temporário e independente do PostgreSQL empregado na aplicação. Essa separação permite executar os testes sem modificar os dados do ambiente de desenvolvimento ou da demonstração online.
 
-Entre as possíveis ampliações futuras estão o cadastro de famílias, o aprimoramento do fluxo de visitantes e um módulo de ação social.
+Foram implementados **26 testes automatizados**, abrangendo:
 
-## Sobre o projeto
+- Autenticação, login e gerenciamento de sessões: 7 testes.
+- Controle de acesso por perfil e proteção contra IDOR: 5 testes.
+- Proteção CSRF: 3 testes.
+- Operações de criação, edição, inativação e reativação de pessoas: 4 testes.
+- Permissões de escrita: 3 testes.
+- Fluxos de acompanhamentos, registros e tarefas: 4 testes.
 
-Projeto acadêmico de extensão na área de Engenharia de Software, voltado à aplicação prática de levantamento de requisitos, modelagem de dados, desenvolvimento web, autenticação, autorização e testes em um contexto comunitário real.
+Todos os 26 testes passaram na última execução registrada.
 
-O sistema possui estrutura e terminologia genéricas, de modo que possa ser adaptado a diferentes comunidades.
+Para executar os testes localmente, instale as dependências de desenvolvimento:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
+Depois execute:
+
+```powershell
+python -m pytest -v
+```
+
+Além dos testes automatizados, foram realizados testes manuais de segurança envolvendo XSS, SQL Injection, CSRF, autenticação, sessões, permissões e acesso indevido por alteração de identificadores. Os registros desses procedimentos estão disponíveis em `docs/testes/`.
+
+A aprovação da suíte não representa cobertura completa do código nem substitui uma auditoria de segurança.
+
+## Implantação e demonstração online
+
+O SACP possui uma versão demonstrativa hospedada na plataforma Render, utilizando Gunicorn para execução da aplicação Flask e PostgreSQL como banco de dados.
+
+A implantação é integrada ao repositório GitHub, permitindo publicar atualizações do projeto. As credenciais e configurações específicas da hospedagem são mantidas em variáveis de ambiente, fora do código-fonte.
+
+A base demonstrativa contém registros fictícios de pessoas, acompanhamentos, tarefas e demais atividades, permitindo explorar as funcionalidades sem utilizar informações pastorais reais.
+
+**Repositório:** [GitHub — SACP](https://github.com/juliareinke/SACP)
+
+**Aplicação demonstrativa:** [Acessar o SACP](https://sacp-demo.onrender.com)
+
+O acesso às funcionalidades exige autenticação. As contas utilizadas na avaliação são disponibilizadas individualmente, com permissões adequadas ao perfil de cada participante.
+
+A hospedagem atual tem finalidade exclusivamente acadêmica e demonstrativa. Antes de qualquer utilização operacional, seriam necessárias avaliações adicionais de segurança, proteção de dados, disponibilidade e procedimentos de backup e recuperação.
+
+## Considerações finais
+
+O SACP foi desenvolvido como projeto acadêmico de extensão do curso de Engenharia de Software, com o objetivo de oferecer uma solução para a organização do acompanhamento e cuidado pastoral em comunidades cristãs.
+
+O desenvolvimento envolveu levantamento de requisitos, modelagem de dados, implementação de funcionalidades, controle de acesso, testes de segurança e implantação de uma versão demonstrativa na nuvem.
+
+Ao final do projeto, os módulos planejados para esta etapa foram implementados, com 26 testes automatizados aprovados, além de testes manuais de segurança e uma avaliação complementar de usabilidade.
+
+A aplicação está disponível para demonstração com dados fictícios, representando o resultado do trabalho desenvolvido ao longo do período acadêmico.
+
+O sistema não foi homologado para utilização operacional com dados reais, sendo necessária uma avaliação específica antes de uma eventual adoção institucional.
